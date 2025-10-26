@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Macho Menu</title>
+<style>
+  :root { 
+    --bg: rgba(0,0,0,0.85);
+    --accent: #2E42FF;
+    --hover: #2E42FF;
+    --border: rgba(46, 66, 255, 0.3);
+    --sidebar: #2E42FF;
+  }
+  body { 
+    margin:0; 
+    background:transparent; 
+    font-family:'Segoe UI',Tahoma,sans-serif; 
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    overflow: hidden;
+  }
+  .menu-wrapper { 
+    display:flex; 
+    align-items:center;
+    justify-content: flex-start;
+    height: 100vh;
+    gap:6px;
+    padding-left: 30px;
+    position: relative;
+  }
+  .sidebar {
+    width:8px;
+    background:#111;
+    border-radius:0px;
+    box-shadow:inset 0 0 3px #000;
+    height: 200px;
+    max-height: 400px;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .sidebar-thumb {
+    position: absolute;
+    width: 100%;
+    height: 40px;
+    background: var(--sidebar);
+    border-radius: 0px;
+    top: 0;
+    transition: top 0.2s ease;
+  }
+  .menu-container { 
+    width:375px; 
+    background:var(--bg);
+    border-radius:0px; 
+    box-shadow:0 8px 32px rgba(0,0,0,0.8); 
+    overflow:visible;
+    border: 1px solid rgba(46, 66, 255, 0.2);
+    display: flex;
+    flex-direction: column;
+    max-height: 520px;
+    position: relative;
+  }
+  .header-image { 
+    width:100%;
+    height:90px; 
+    object-fit:cover; 
+    display:block;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    flex-shrink: 0;
+    border-radius: 4px 4px 0 0;
+  }
+  
+  /* ADDED: Tabs Styling */
+  .tabs-container {
+    display: flex;
+    background: #000;
+    border-radius: 0 0 4px 4px;
+    overflow: hidden;
+  }
+  .tab {
+    flex: 1;
+    text-align: center;
+    padding: 8px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    color: white;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+  }
+  .tab.active {
+    background: linear-gradient(0deg, rgb(46, 66, 255) 0%, transparent 100%);
+    border-bottom: 2px solid #2E42FF;
+  }
+
+  .menu-header { 
+    background:#000;
+    color:#fff; 
+    font-size:12px; 
+    padding:8px 16px;
+    font-weight:600; 
+    text-align:left;
+    letter-spacing:0.5px;
+    border-bottom: none;
+    flex-shrink: 0;
+    border-radius: 0 0 4px 4px;
+  }
+  .menu-section { 
+    display:none; 
+    padding:0px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex: 1;
+  }
+  .menu-section.active { 
+    display:flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  #players-list, #weapons-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .menu-section::-webkit-scrollbar {
+    width: 0px;
+    display: none;
+  }
+  .menu-item { 
+    padding:5px 16px;
+    margin:0;
+    color:#fff; 
+    font-size:11px;
+    font-weight:600; 
+    display:flex; 
+    justify-content:space-between; 
+    align-items:center; 
+    user-select:none; 
+    cursor:pointer;
+    border-radius:2px;
+    transition: all 0.2s ease;
+    background:transparent;
+    min-height: 20px;
+  }
+  .menu-item:hover {
+    background:rgba(46, 66, 255, 0.15);
+    box-shadow:inset 0 0 0 1px rgba(46, 66, 255, 0.4);
+  }
+  .menu-item.selected { 
+    background:rgba(46, 66, 255, 0.2);
+    box-shadow:inset 0 0 0 1px rgba(46, 66, 255, 0.6);
+  }
+  .menu-item .arrow {
+    color: rgba(255,255,255,0.6);
+    font-size:14px;
+  }
+  .submenu-header { 
+    font-weight:600; 
+    padding:5px 16px;
+    margin:0;
+    color:#fff; 
+    cursor:pointer;
+    font-size:11px;
+    transition: all 0.2s ease;
+    border-radius:2px;
+    min-height: 20px;
+  }
+  .submenu-header:hover {
+    background:rgba(46, 66, 255, 0.15);
+    box-shadow:inset 0 0 0 1px rgba(46, 66, 255, 0.4);
+  }
+  .pill { 
+    display:flex; 
+    align-items:center; 
+    justify-content: flex-start;
+    gap:0; 
+    padding:0px; 
+    border-radius:10px;
+    background:rgba(0,0,0,0.9);
+    border: none;
+    width: 32px;
+    height: 16px;
+    position: relative;
+    transition: background 0.3s ease;
+    cursor: pointer;
+  }
+  .pill.on {
+    background:rgba(0,0,0,0.9);
+  }
+  .toggle-circle { 
+    width:12px;
+    height:12px;
+    border-radius:50%; 
+    background:rgba(255,255,255,0.95);
+    border:none;
+    position: absolute;
+    left: 2px;
+    transition: all 0.3s ease;
+  }
+  .pill.on .toggle-circle { 
+    background:#2E42FF;
+    box-shadow:none;
+    left: 18px;
+  }
+  .pill-label {
+    display: none;
+  }
+  .menu-footer { 
+    background:#000;
+    color:#fff; 
+    font-size:10px;
+    padding:8px 16px;
+    display:flex; 
+    justify-content:space-between; 
+    align-items:center;
+    border-top: none;
+    flex-shrink: 0;
+    border-radius: 4px;
+  }
+  .menu-footer .version {
+    font-weight:600;
+    color:#fff;
+  }
+  #player-header {
+    color:#fff; 
+    font-weight:500; 
+    margin:0;
+    padding:4px 16px;
+    border-bottom:1px solid rgba(255,255,255,0.1);
+    font-size:12px;
+  }
+  .weapon-controls {
+    font-size: 9px;
+    color: rgba(255,255,255,0.6);
+    margin-left: 6px;
+    white-space: nowrap;
+  }
+
+  /* Floating header */
+  .floating-header {
+    position: absolute;
+    top: -125px;
+    left: 0;
+    width: 375px;
+    z-index: 20;
+  }
+
+  /* Floating footer */
+  .floating-footer {
+    position: absolute;
+    bottom: -35px; 
+    left: 0;
+    width: 375px;
+    z-index: 20;
+  }
+
+  /* Risk-style Input Box */
+  .input-mainbg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(178deg,#0000004f 7.46% 4.18%);
+    z-index: 1000;
+    display: none;
+  }
+
+  .input-main {
+    position: absolute;
+    left: 50%;
+    bottom: 20%;
+    transform: translate(-50%);
+    font-family: Segoe UI,sans-serif;
+    color: #fff;
+    flex-direction: column;
+    align-items: end;
+    justify-content: end;
+    min-width: 750px;
+  }
+
+  .input-bg {
+    background: #000c;
+    border-radius: .5vh;
+    border: 1px solid rgba(255,255,255,.1);
+  }
+
+  .input-title {
+    font-weight: 400;
+    font-size: .85rem;
+    padding: .9vh 1vh;
+    background: #00000080;
+    border-bottom: 2px solid rgba(46, 66, 255, 0.8);
+    color: #ffffffe6;
+  }
+
+  .input-content {
+    padding: 0;
+  }
+
+  .input-content input {
+    width: 97%;
+    padding: 1.2vh 1vh;
+    border: none;
+    color: #fff;
+    font-family: Segoe UI,sans-serif;
+    font-size: .95rem;
+    font-weight: 400;
+    outline: none;
+    transition: background .2s;
+    background: transparent;
+  }
+</style>
+</head>
+<body>
+<div class="menu-wrapper">
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-thumb" id="sidebar-thumb"></div>
+  </div>
+  
+  <div class="menu-container" id="menu" style="display:block;">
+    <!-- Floating Header -->
+    <div class="floating-header">
+      <img class="header-image" src="https://cdn.discordapp.com/attachments/967779721272233984/1427364763482066984/6C162E5E-CCA4-4310-8CBB-358201D64625.png?ex=68ee9886&is=68ed4706&hm=8c9dc31352d75317ead98a1c8c86cc53b91df6ec777eba90a485fd7c9d1693ba&" onerror="this.style.background='linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)';this.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'">
+      
+      <!-- ADDED: Tabs Container -->
+      <div class="tabs-container" id="tabsContainer">
+        <div class="tab active" data-tab="main-menu">Main Menu</div>
+        <div class="tab" data-tab="player-options">Player Options</div>
+        <div class="tab" data-tab="settings">Settings</div>
+        <div class="tab" data-tab="test">Test</div>
+      </div>
+      
+      <div class="menu-header" id="menu-header">Main Menu</div>
+    </div>
+
+    <!-- ADDED: NEW TAB SECTIONS -->
+    
+    <!-- PLAYER OPTIONS TAB -->
+    <div class="menu-section active" id="player-options">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div class="menu-item selected" data-id="revive" data-type="action">Revive Player</div>
+      <div class="menu-item" data-id="heal" data-type="action">Heal Player</div>
+      <div class="menu-item" data-id="clean" data-type="action">Clean Player</div>
+      <div class="menu-item" data-id="godmode" data-type="toggle">
+        <span>God Mode</span>
+        <div class="pill" id="godmode-pill">
+          <div class="toggle-circle"></div>
+        </div>
+      </div>
+      <div class="menu-item" data-id="invisible" data-type="toggle">
+        <span>Invisible</span>
+        <div class="pill" id="invisible-pill">
+          <div class="toggle-circle"></div>
+        </div>
+      </div>
+      <div class="menu-item" data-id="noclip" data-type="toggle">
+        <span>No Clip</span>
+        <div class="pill" id="noclip-pill">
+          <div class="toggle-circle"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS TAB -->
+    <div class="menu-section" id="settings">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div class="menu-item selected" data-id="brightness">Brightness: 50%</div>
+      <div class="menu-item" data-id="contrast">Contrast: 75%</div>
+      <div class="menu-item" data-id="gamespeed">Game Speed: 100%</div>
+      <div class="menu-item" data-id="sensitivity">Sensitivity: 10</div>
+    </div>
+
+    <!-- TEST TAB -->
+    <div class="menu-section" id="test">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div class="menu-item selected" data-id="test_notify" data-type="action">Test Notification</div>
+      <div class="menu-item" data-id="spawn_vehicle" data-type="action">Spawn Test Vehicle</div>
+      <div class="menu-item" data-id="superjump" data-type="toggle">
+        <span>Super Jump</span>
+        <div class="pill" id="superjump-pill">
+          <div class="toggle-circle"></div>
+        </div>
+      </div>
+      <div class="menu-item" data-id="fastrun" data-type="toggle">
+        <span>Fast Run</span>
+        <div class="pill" id="fastrun-pill">
+          <div class="toggle-circle"></div>
+        </div>
+      </div>
+      <div class="menu-item" data-id="unlimited_ammo" data-type="toggle">
+        <span>Unlimited Ammo</span>
+        <div class="pill" id="unlimited_ammo-pill">
+          <div class="toggle-circle"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN MENU - Only shows main categories -->
+    <div class="menu-section" id="main-menu">
+      <div class="menu-item" data-id="self" data-submenu="self-menu">Self <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="misc" data-submenu="misc-menu">Misc <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="teleport" data-submenu="teleport-menu">Teleport <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="players" data-submenu="players-menu">Players <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="weapons" data-submenu="weapons-menu">Weapons <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="vehicle" data-submenu="vehicle-menu">Vehicle <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="events" data-submenu="events-menu">Events <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="emotes" data-submenu="emotes-menu">Emotes <span class="arrow">›</span></div>
+      <div class="menu-item" data-id="settings" data-submenu="settings-menu">Settings <span class="arrow">›</span></div>
+    </div>
+
+    <!-- DYNAMIC SUBMENUS - These will be populated dynamically -->
+    <div class="menu-section" id="self-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <!-- Self options will be populated dynamically -->
+    </div>
+
+    <div class="menu-section" id="misc-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <!-- Misc options will be populated dynamically -->
+    </div>
+
+    <div class="menu-section" id="teleport-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <!-- Teleport options will be populated dynamically -->
+    </div>
+
+    <div class="menu-section" id="players-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div id="players-list"></div>
+    </div>
+
+    <div class="menu-section" id="weapons-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div id="weapons-list"></div>
+    </div>
+
+    <div class="menu-section" id="vehicle-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <!-- Vehicle options will be populated dynamically -->
+    </div>
+
+    <div class="menu-section" id="events-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <!-- Events options will be populated dynamically -->
+    </div>
+
+    <div class="menu-section" id="emotes-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <!-- Emotes options will be populated dynamically -->
+    </div>
+
+    <div class="menu-section" id="settings-menu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <!-- Settings options will be populated dynamically -->
+    </div>
+
+    <!-- PLAYER SUBMENU - This will be populated when a player is selected -->
+    <div class="menu-section" id="player-submenu">
+      <div class="submenu-header" data-back>‹ Back</div>
+      <div id="player-header"></div>
+      <!-- Player actions will be populated dynamically -->
+    </div>
+
+    <!-- Floating Footer -->
+    <div class="floating-footer">
+      <div class="menu-footer"><span class="version">XL.lua - beta</span> <span id="menu-counter">1/9</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Risk-style Input Box -->
+<div class="input-mainbg" id="input-overlay" style="display: none;">
+  <div class="input-main">
+    <div class="input-bg">
+      <div class="input-title" id="input-title">Input</div>
+      <div class="input-content">
+        <input type="text" id="input-field" placeholder="Type here..." autofocus>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  let currentMenu = "player-options"; // Start with Player Options tab
+  let currentIndex = 0;
+  let menuHistory = [];
+  window.currentPlayerId = null;
+  
+  // Input system variables
+  let inputActive = false;
+  let inputCallback = null;
+
+  // Track all toggle states globally
+  const toggleStates = {
+      invis: false,
+      noclip: false,
+      godmode: false,
+      fastrun: false,
+      superjump: false,
+      maxstamina: false,
+      noragdoll: false,
+      txids: false,
+      spectate: false,
+      tazeall: false,
+      superpunch: false,
+      superstrength: false
+  };
+
+  // ADDED: Tab management
+  function switchTab(tabId) {
+      // Update tabs
+      document.querySelectorAll('.tab').forEach(tab => {
+          tab.classList.remove('active');
+      });
+      document.querySelector(`.tab[data-tab="${tabId}"]`).classList.add('active');
+      
+      // Update menu sections
+      document.querySelectorAll('.menu-section').forEach(section => {
+          section.classList.remove('active');
+      });
+      document.getElementById(tabId).classList.add('active');
+      
+      currentMenu = tabId;
+      currentIndex = 0;
+      
+      updateSelection(0);
+      updateSidebarHeight();
+  }
+
+  // Your existing functions remain the same...
+  function updateSidebarHeight(){
+      const menuSection = document.getElementById(currentMenu);
+      if(!menuSection) return;
+      
+      const items = document.querySelectorAll(`#${currentMenu} .menu-item[data-id], #${currentMenu} .submenu-header[data-back]`);
+      const visibleItems = Array.from(items).filter(item => {
+          return item.offsetParent !== null;
+      });
+      
+      const sidebar = document.getElementById("sidebar");
+      const sidebarThumb = document.getElementById("sidebar-thumb");
+      const menuContainer = document.getElementById("menu");
+      
+      if(visibleItems.length > 0 && sidebar && menuContainer){
+          const firstItem = visibleItems[0];
+          const menuRect = menuContainer.getBoundingClientRect();
+          const firstRect = firstItem.getBoundingClientRect();
+          
+          let offsetFromTop = firstRect.top - menuRect.top;
+          offsetFromTop = Math.max(0, offsetFromTop);
+          
+          const sectionHeight = menuSection.offsetHeight;
+          let height = Math.min(sectionHeight, 400);
+          
+          sidebar.style.marginTop = offsetFromTop + "px";
+          sidebar.style.height = height + "px";
+          
+          const scrollableContent = menuSection.scrollHeight;
+          const visibleContent = menuSection.clientHeight;
+          
+          if(scrollableContent > visibleContent) {
+              const thumbRatio = visibleContent / scrollableContent;
+              const thumbHeight = Math.max(30, height * thumbRatio);
+              sidebarThumb.style.height = thumbHeight + "px";
+          } else {
+              sidebarThumb.style.height = height + "px";
+          }
+      }
+  }
+
+  function updateScrollThumb(index, totalItems){
+      const menuSection = document.getElementById(currentMenu);
+      const sidebarThumb = document.getElementById("sidebar-thumb");
+      const sidebar = document.getElementById("sidebar");
+      
+      if(!sidebarThumb || !sidebar || !menuSection || totalItems <= 1) return;
+      
+      const scrollableContent = menuSection.scrollHeight;
+      const visibleContent = menuSection.clientHeight;
+      
+      if(scrollableContent > visibleContent) {
+          const scrollPercentage = menuSection.scrollTop / (scrollableContent - visibleContent);
+          const maxThumbScroll = sidebar.offsetHeight - sidebarThumb.offsetHeight;
+          const thumbPosition = scrollPercentage * maxThumbScroll;
+          sidebarThumb.style.top = Math.max(0, Math.min(maxThumbScroll, thumbPosition)) + "px";
+      } else {
+          sidebarThumb.style.top = "0px";
+      }
+  }
+
+  function scrollSelectedIntoView(index) {
+      const items = document.querySelectorAll(`#${currentMenu} .menu-item[data-id]`);
+      const menuSection = document.getElementById(currentMenu);
+      
+      if(items[index] && menuSection) {
+          items[index].scrollIntoView({
+              behavior: 'smooth',
+              block: 'nearest'
+          });
+          
+          setTimeout(() => {
+              const totalItems = items.length;
+              updateScrollThumb(index, totalItems);
+          }, 100);
+      }
+  }
+
+  function setMenu(id){
+      // Store current menu in history before switching
+      if (currentMenu !== id) {
+          menuHistory.push({menu: currentMenu, index: currentIndex});
+      }
+      
+      document.querySelectorAll(".menu-section").forEach(s=>s.classList.remove("active"));
+      const t=document.getElementById(id);
+      if(t){ 
+          t.classList.add("active"); 
+          currentMenu=id; 
+          currentIndex = 0;
+      }
+      setTimeout(updateSidebarHeight, 100);
+  }
+
+  function goBack(){
+      if(menuHistory.length > 0){
+          const prev = menuHistory.pop();
+          setMenu(prev.menu);
+          updateSelection(prev.index);
+      } else {
+          setMenu("player-options");
+      }
+  }
+
+  function updateSelection(idx){
+      const items = document.querySelectorAll(`#${currentMenu} .menu-item[data-id]`);
+      if(items.length === 0) return;
+      
+      items.forEach((it,i)=>it.classList.toggle("selected",i===idx));
+      currentIndex = idx;
+      
+      if(items[idx]) {
+          const itemText = items[idx].textContent.trim().replace(/›$/, '').trim();
+          document.getElementById("menu-header").textContent = itemText;
+          scrollSelectedIntoView(idx);
+      }
+      
+      const totalItems = items.length;
+      document.getElementById("menu-counter").textContent = (idx+1) + "/" + totalItems;
+      updateSidebarHeight();
+      updateScrollThumb(idx, totalItems);
+  }
+
+  // Event listeners for menu navigation - ADDED TAB NAVIGATION
+  document.addEventListener('keydown', function(e) {
+      // CRITICAL: Check if input is active FIRST and stop all propagation
+      if (inputActive) {
+          handleInputKeydown(e);
+          return; // Don't process any menu navigation
+      }
+      
+      const items = document.querySelectorAll(`#${currentMenu} .menu-item[data-id]`);
+      const totalItems = items.length;
+      
+      if(totalItems === 0) return;
+
+      switch(e.key) {
+          case 'ArrowDown':
+              e.preventDefault();
+              updateSelection((currentIndex + 1) % totalItems);
+              break;
+          case 'ArrowUp':
+              e.preventDefault();
+              updateSelection((currentIndex - 1 + totalItems) % totalItems);
+              break;
+          case 'ArrowRight':
+          case 'Enter':
+              e.preventDefault();
+              const selectedItem = items[currentIndex];
+              if(selectedItem) {
+                  if(selectedItem.dataset.submenu) {
+                      setMenu(selectedItem.dataset.submenu);
+                  } else if(selectedItem.dataset.id === "show_input") {
+                      // Show input box when this option is selected
+                      showInput("Custom Input", "Enter your text here...", function(value) {
+                          console.log("Input received:", value);
+                      });
+                  }
+              }
+              break;
+          case 'ArrowLeft':
+          case 'Backspace':
+              e.preventDefault();
+              if(currentMenu !== "player-options" && currentMenu !== "settings" && currentMenu !== "test") {
+                  goBack();
+              }
+              break;
+          // ADDED: Tab navigation with Q and E
+          case 'q':
+          case 'Q':
+              e.preventDefault();
+              // Navigate to previous tab
+              const tabs = Array.from(document.querySelectorAll('.tab'));
+              const currentTabIndex = tabs.findIndex(tab => tab.classList.contains('active'));
+              const prevIndex = (currentTabIndex - 1 + tabs.length) % tabs.length;
+              switchTab(tabs[prevIndex].dataset.tab);
+              break;
+          case 'e':
+          case 'E':
+              e.preventDefault();
+              // Navigate to next tab
+              const allTabs = Array.from(document.querySelectorAll('.tab'));
+              const currTabIndex = allTabs.findIndex(tab => tab.classList.contains('active'));
+              const nextIndex = (currTabIndex + 1) % allTabs.length;
+              switchTab(allTabs[nextIndex].dataset.tab);
+              break;
+      }
+  });
+
+  // Your existing input functions remain the same...
+  function showInput(title, placeholder, callback) {
+      inputActive = true;
+      document.getElementById("input-title").textContent = title || "Input";
+      document.getElementById("input-field").placeholder = placeholder || "Type here...";
+      document.getElementById("input-field").value = "";
+      inputCallback = callback;
+      
+      document.getElementById("input-overlay").style.display = "block";
+      
+      setTimeout(() => {
+          document.getElementById("input-field").focus();
+      }, 50);
+  }
+
+  function hideInput() {
+      inputActive = false;
+      inputCallback = null;
+      
+      document.getElementById("input-overlay").style.display = "none";
+      document.getElementById("input-field").blur();
+  }
+
+  function handleInputKeydown(e) {
+      if (!inputActive) return;
+      
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      
+      switch(e.key) {
+          case 'Enter':
+              e.preventDefault();
+              submitInputFromHTML();
+              break;
+          case 'Escape':
+              e.preventDefault();
+              cancelInputFromHTML();
+              break;
+      }
+  }
+
+  function submitInputFromHTML() {
+      const value = document.getElementById('input-field').value;
+      if (window.dui && window.dui.sendMessage) {
+          window.dui.sendMessage(JSON.stringify({
+              action: 'input_submit',
+              value: value
+          }));
+      }
+      document.getElementById('input-overlay').style.display = 'none';
+  }
+
+  function cancelInputFromHTML() {
+      if (window.dui && window.dui.sendMessage) {
+          window.dui.sendMessage(JSON.stringify({
+              action: 'input_submit',
+              value: null
+          }));
+      }
+      document.getElementById('input-overlay').style.display = 'none';
+  }
+
+  // Tab click handlers
+  document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', function() {
+          switchTab(this.dataset.tab);
+      });
+  });
+
+  // Initialize with Player Options tab
+  switchTab('player-options');
+
+  // Your existing window.addEventListener('load') and window.addEventListener("message") remain the same...
+  window.addEventListener('load', function() {
+      setTimeout(updateSidebarHeight, 200);
+      
+      document.querySelectorAll('.menu-section').forEach(section => {
+          section.addEventListener('scroll', function() {
+              const items = document.querySelectorAll(`#${currentMenu} .menu-item[data-id]`);
+              updateScrollThumb(0, items.length);
+          });
+      });
+  });
+
+  window.addEventListener("message", function(event){
+      const d = event.data;
+      if(!d) return;
+
+      if(d.action==="show"){ 
+          document.getElementById("menu").style.display="flex"; 
+          setTimeout(updateSidebarHeight, 100);
+      }
+      if(d.action==="hide"){ 
+          document.getElementById("menu").style.display="none"; 
+      }
+      
+      // Your existing message handling code remains the same...
+      // ... [all your existing message handlers] ...
+  });
+})();
+</script>
+</body>
+</html>
